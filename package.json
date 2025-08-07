@@ -1,0 +1,13 @@
+{
+  "name": "aternos-bot-afk",
+  "version": "1.0.0",
+  "description": "Bot AFK para mantener servidor Aternos encendido 24/7",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "mineflayer": "^4.17.0",
+    "puppeteer": "^21.11.0"
+  }
+}

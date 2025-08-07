@@ -1,0 +1,75 @@
+const puppeteer = require('puppeteer');
+const mineflayer = require('mineflayer');
+
+// Datos desde las variables de entorno en Railway
+const USERNAME_ATERNOS = process.env.USERNAME_ATERNOS;
+const PASSWORD_ATERNOS = process.env.PASSWORD_ATERNOS;
+const SERVER_IP = "tengomastarea.aternos.me";
+const SERVER_PORT = 35837;
+const BOT_NAME = "Botsito sarsour";
+const GAMEMODE_COMMAND = `/gamemode creative ${BOT_NAME}`;
+
+// Función para encender el servidor en Aternos
+async function startAternosServer() {
+  const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox"] });
+  const page = await browser.newPage();
+
+  console.log("🔑 Iniciando sesión en Aternos...");
+  await page.goto("https://aternos.org/go/", { waitUntil: "networkidle2" });
+  await page.type("#user", USERNAME_ATERNOS);
+  await page.type("#password", PASSWORD_ATERNOS);
+  await page.click("button[type=submit]");
+  await page.waitForNavigation();
+
+  console.log("🖥 Abriendo panel del servidor...");
+  await page.goto("https://aternos.org/server/", { waitUntil: "networkidle2" });
+
+  try {
+    const startBtn = await page.$('.server-status-label[status="offline"]');
+    if (startBtn) {
+      console.log("🟢 Encendiendo servidor...");
+      await page.click(".server-status-label");
+      console.log("⏳ Esperando a que se encienda...");
+      await page.waitForSelector('.server-status-label[status="online"]', { timeout: 600000 });
+    } else {
+      console.log("✅ El servidor ya está encendido.");
+    }
+  } catch {
+    console.log("⚠ No se pudo encender el servidor (¿cambió la interfaz?).");
+  }
+
+  await browser.close();
+}
+
+// Función para lanzar el bot
+function startBot() {
+  const bot = mineflayer.createBot({
+    host: SERVER_IP,
+    port: SERVER_PORT,
+    username: BOT_NAME,
+    version: false
+  });
+
+  bot.on('spawn', () => {
+    console.log(`🤖 ${BOT_NAME} conectado.`);
+    bot.chat(GAMEMODE_COMMAND);
+    bot.chat("/effect give @s minecraft:resistance 999999 255 true");
+    bot.chat("/effect give @s minecraft:regeneration 999999 255 true");
+
+    setInterval(() => {
+      bot.setControlState('forward', true);
+      setTimeout(() => bot.setControlState('forward', false), 1000);
+    }, 60000);
+  });
+
+  bot.on('end', () => {
+    console.log("⚠ Bot desconectado. Reintentando en 10s...");
+    setTimeout(startBot, 10000);
+  });
+}
+
+// Ejecución principal
+(async () => {
+  await startAternosServer();
+  startBot();
+})();
